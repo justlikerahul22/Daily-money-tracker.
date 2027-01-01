@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<title>Daily Money Tracker</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--bg:#0b1220;--panel:#121d2e;--panel2:#19263a;--text:#edf3fb;--muted:#9aabc1;--green:#39d69a;--red:#ff6d7d;--blue:#79aaff;--line:#26364d}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#0d1728,#080e19);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif;padding:env(safe-area-inset-top) 14px env(safe-area-inset-bottom)}
+.app{max-width:760px;margin:auto;padding:16px 0 40px}.top{display:flex;justify-content:space-between;align-items:center;margin:8px 0 18px}.brand{font-weight:800;font-size:20px}.sub{color:var(--muted);font-size:12px}.month{background:var(--panel);border:1px solid var(--line);color:var(--text);padding:9px;border-radius:12px}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}.card{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:14px}.card small{color:var(--muted)}.amount{font-size:22px;font-weight:800;margin-top:7px;overflow-wrap:anywhere}.green{color:var(--green)}.red{color:var(--red)}.blue{color:var(--blue)}
+.section{margin-top:20px}.section h2{font-size:16px;margin:0 0 11px}.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}.btn{border:0;border-radius:13px;padding:13px 12px;font-weight:750;font-size:14px;color:#07131b;background:var(--green)}.btn.exp{background:var(--red)}.btn.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}.panel{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:14px}
+form{display:grid;gap:10px}input,select{width:100%;padding:12px;border-radius:11px;border:1px solid var(--line);background:#0c1625;color:var(--text);font:inherit}label{font-size:12px;color:var(--muted);display:grid;gap:5px}.two{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.tabs{display:flex;gap:7px;overflow:auto;margin:18px 0 0}.tab{white-space:nowrap;padding:9px 13px;border-radius:20px;background:var(--panel2);border:1px solid var(--line);color:var(--muted)}.tab.active{background:#243b58;color:white;border-color:#45688e}
+.list{display:grid;gap:8px}.item{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:11px;background:#0e1929;border-radius:12px}.item strong{display:block;font-size:14px}.item small{color:var(--muted)}.item .right{text-align:right;white-space:nowrap}.del{background:none;border:0;color:var(--muted);font-size:18px;padding:2px 5px}
+.barrow{display:grid;grid-template-columns:85px 1fr 75px;gap:8px;align-items:center;margin:10px 0;font-size:12px}.track{height:9px;background:#26364d;border-radius:10px;overflow:hidden}.fill{height:100%;background:var(--blue);border-radius:10px}.empty{color:var(--muted);text-align:center;padding:22px 8px}.footer{color:var(--muted);font-size:11px;text-align:center;margin-top:22px}
+.hidden{display:none!important}
+@media(min-width:600px){.cards{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body><main class="app">
+<header class="top"><div><div class="brand">₹ Daily Money Tracker</div><div class="sub">Your money, clearly tracked.</div></div><input id="month" class="month" type="month" aria-label="Select month"></header>
+<section class="cards">
+<div class="card"><small>Income this month</small><div class="amount green" id="incomeTotal">₹0</div></div>
+<div class="card"><small>Expenses this month</small><div class="amount red" id="expenseTotal">₹0</div></div>
+<div class="card"><small>Net savings</small><div class="amount blue" id="savingTotal">₹0</div></div>
+<div class="card"><small>Today's balance</small><div class="amount" id="todayBalance">₹0</div></div>
+</section>
+<section class="section"><h2>Quick entry</h2><div class="actions"><button class="btn" onclick="showForm('income')">＋ Add income</button><button class="btn exp" onclick="showForm('expense')">－ Add expense</button></div></section>
+<section class="section panel hidden" id="entryPanel"><h2 id="formTitle">Add entry</h2><form id="entryForm">
+<div class="two"><label>Amount (₹)<input id="amount" type="number" min="0.01" step="0.01" placeholder="e.g. 500" required></label><label>Date<input id="date" type="date" required></label></div>
+<div class="two"><label>Category<select id="category"></select></label><label>Payment method<select id="method"><option>Cash</option><option>UPI</option><option>Bank</option><option>Card</option><option>Other</option></select></label></div>
+<label>Note (optional)<input id="note" maxlength="80" placeholder="e.g. Freelance work / groceries"></label>
+<div class="two"><button class="btn" type="submit">Save entry</button><button class="btn secondary" type="button" onclick="hideForm()">Cancel</button></div>
+</form></section>
+<nav class="tabs"><button class="tab active" data-tab="overview">Overview</button><button class="tab" data-tab="transactions">Transactions</button><button class="tab" data-tab="reports">Reports</button></nav>
+<section id="overview" class="section"><div class="panel"><h2>Spending by category</h2><div id="categoryChart"></div></div><div class="panel section"><h2>Income vs expenses</h2><div id="monthlyChart"></div></div></section>
+<section id="transactions" class="section hidden"><div class="panel"><h2>Transactions</h2><div class="two"><select id="filterType"><option value="all">All entries</option><option value="income">Income only</option><option value="expense">Expenses only</option></select><input id="search" placeholder="Search note/category"></div><div class="list" id="transactionList" style="margin-top:10px"></div></div></section>
+<section id="reports" class="section hidden"><div class="panel"><h2>Monthly report</h2><div id="reportText"></div><button class="btn secondary" style="width:100%;margin-top:12px" onclick="exportCSV()">⇩ Download Excel-compatible report (.csv)</button></div><div class="panel section"><h2>Savings tracker</h2><p class="sub">Net savings = income minus expenses for the selected month. A negative amount means you spent more than you earned.</p><div class="amount blue" id="reportSaving">₹0</div></div></section>
+<div class="footer">Data stays in this browser on this device. Export a backup regularly.</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const today=()=>new Date().toISOString().slice(0,10);
+const monthNow=()=>today().slice(0,7);
+let entries=JSON.parse(localStorage.getItem('moneyEntriesV1')||'[]'), currentType='income';
+const cats={income:['Salary','Business','Freelance','Daily work','Gift','Other income'],expense:['Food','Travel','Bills','Shopping','Health','Education','Home','Other expense']};
+$('month').value=monthNow();$('date').value=today();
+function money(n){return '₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2})}
+function save(){localStorage.setItem('moneyEntriesV1',JSON.stringify(entries));render()}
+function showForm(type){currentType=type;$('formTitle').textContent=type==='income'?'Add income':'Add expense';$('category').innerHTML=cats[type].map(c=>`<option>${c}</option>`).join('');$('entryPanel').classList.remove('hidden')}
+function hideForm(){$('entryPanel').classList.add('hidden')}
+$('entryForm').addEventListener('submit',e=>{e.preventDefault();let amount=Number($('amount').value);if(!Number.isFinite(amount)||amount<=0)return;entries.push({id:Date.now()+Math.random(),type:currentType,amount,date:$('date').value,category:$('category').value,method:$('method').value,note:$('note').value.trim()});$('entryForm').reset();$('date').value=today();hideForm();save()});
+$('month').addEventListener('change',render);$('filterType').addEventListener('change',render);$('search').addEventListener('input',render);
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));['overview','transactions','reports'].forEach(id=>$(id).classList.toggle('hidden',id!==b.dataset.tab));render()}));
+function total(a,type){return a.filter(x=>x.type===type).reduce((s,x)=>s+x.amount,0)}
+function render(){let m=$('month').value||monthNow(), data=entries.filter(x=>x.date.startsWith(m)), inc=total(data,'income'),exp=total(data,'expense'),net=inc-exp,todayData=entries.filter(x=>x.date===today());
+$('incomeTotal').textContent=money(inc);$('expenseTotal').textContent=money(exp);$('savingTotal').textContent=money(net);$('savingTotal').className='amount '+(net>=0?'blue':'red');$('todayBalance').textContent=money(total(todayData,'income')-total(todayData,'expense'));
+let by={};data.filter(x=>x.type==='expense').forEach(x=>by[x.category]=(by[x.category]||0)+x.amount);let max=Math.max(1,...Object.values(by));
+$('categoryChart').innerHTML=Object.keys(by).length?Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="barrow"><span>${k}</span><div class="track"><div class="fill" style="width:${v/max*100}%"></div></div><b>${money(v)}</b></div>`).join(''):'<div class="empty">No expenses recorded this month.</div>';
+let days={};data.forEach(x=>{let d=x.date.slice(8);days[d]??={income:0,expense:0};days[d][x.type]+=x.amount});let maxDay=Math.max(1,...Object.values(days).flatMap(v=>[v.income,v.expense]));
+$('monthlyChart').innerHTML=Object.keys(days).length?Object.entries(days).sort().map(([d,v])=>`<div style="margin:9px 0"><small>Day ${Number(d)}</small><div class="track" style="margin:4px 0"><div class="fill" style="width:${v.income/maxDay*100}%;background:var(--green)"></div></div><div class="track"><div class="fill" style="width:${v.expense/maxDay*100}%;background:var(--red)"></div></div></div>`).join('')+'<small class="sub">Green = income · Red = expenses</small>':'<div class="empty">Add entries to see your chart.</div>';
+let filtered=data.filter(x=>($('filterType').value==='all'||x.type===$('filterType').value)&&(`${x.category} ${x.note} ${x.method}`).toLowerCase().includes($('search').value.toLowerCase())).sort((a,b)=>b.date.localeCompare(a.date));
+$('transactionList').innerHTML=filtered.length?filtered.map(x=>`<div class="item"><div><strong>${x.category}${x.note?' · '+escapeHtml(x.note):''}</strong><small>${x.date} · ${x.method}</small></div><div class="right"><b class="${x.type==='income'?'green':'red'}">${x.type==='income'?'+':'−'}${money(x.amount)}</b><button class="del" aria-label="Delete entry" onclick="removeEntry('${x.id}')">×</button></div></div>`).join(''):'<div class="empty">No matching transactions.</div>';
+$('reportText').innerHTML=`<p>Income: <b class="green">${money(inc)}</b></p><p>Expenses: <b class="red">${money(exp)}</b></p><p>Net savings: <b class="${net>=0?'blue':'red'}">${money(net)}</b></p><p>Transactions: <b>${data.length}</b></p>`;$('reportSaving').textContent=money(net);$('reportSaving').className='amount '+(net>=0?'blue':'red');
+}
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function removeEntry(id){if(confirm('Delete this transaction?')){entries=entries.filter(x=>String(x.id)!==id);save()}}
+function exportCSV(){let m=$('month').value||monthNow(),data=entries.filter(x=>x.date.startsWith(m));let rows=[['Date','Type','Amount INR','Category','Payment method','Note'],...data.map(x=>[x.date,x.type,x.amount,x.category,x.method,x.note])];let csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');let blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`money-report-${m}.csv`;a.click();URL.revokeObjectURL(url)}
+render();
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script></body></html>
